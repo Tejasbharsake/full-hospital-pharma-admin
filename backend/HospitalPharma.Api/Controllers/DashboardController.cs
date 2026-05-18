@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using HospitalPharma.Api.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace HospitalPharma.Api.Controllers
 {
@@ -32,20 +33,21 @@ namespace HospitalPharma.Api.Controllers
         }
 
         [HttpGet("notifications")]
-        public IActionResult GetNotifications()
+        public IActionResult GetNotifications([FromQuery] int limit = 50)
         {
-            var notifs = _stateService.Notifications.OrderByDescending(n => n.Id).ToList();
+            // Limit to prevent loading massive tables and causing high latency
+            var notifs = _stateService.Notifications
+                .OrderByDescending(n => n.Id)
+                .Take(limit)
+                .ToList();
             return Ok(notifs);
         }
 
         [HttpPut("notifications/read-all")]
         public IActionResult MarkAllAsRead()
         {
-            foreach (var n in _stateService.Notifications)
-            {
-                n.Read = true;
-            }
-            _stateService.SaveChanges();
+            // Optimize bulk update using ExecuteUpdate to prevent row locks, memory leaks, and deadlocks in DB
+            _stateService.Notifications.ExecuteUpdate(s => s.SetProperty(n => n.Read, true));
             return NoContent();
         }
     }

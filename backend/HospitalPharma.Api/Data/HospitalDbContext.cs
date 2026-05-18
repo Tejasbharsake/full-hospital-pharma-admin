@@ -63,10 +63,10 @@ namespace HospitalPharma.Api.Data
 
             modelBuilder.Entity<ChatMessage>(entity =>
             {
-                entity.HasKey(e => e.Timestamp); // Mocking timestamp as key for simplicity
+                entity.HasKey(e => e.Id);
                 entity.OwnsMany(e => e.Actions, a =>
                 {
-                    a.WithOwner().HasForeignKey("ChatMessageTimestamp");
+                    a.WithOwner().HasForeignKey("ChatMessageId");
                     a.Property<int>("Id").ValueGeneratedOnAdd();
                     a.HasKey("Id");
                 });

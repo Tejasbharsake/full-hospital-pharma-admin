@@ -40,7 +40,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "Invoice Settled",
                 Message = $"Payment of $ {invoice.NetPayable} received successfully. Receipt generated via {request.PaymentMode}.",
@@ -56,7 +56,7 @@ namespace HospitalPharma.Api.Controllers
         [HttpPost("invoices/po-draft")]
         public IActionResult CreatePoDraft([FromBody] Invoice request)
         {
-            request.Id = $"PO-{new Random().Next(7000, 7999)}";
+            request.Id = $"PO-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
             request.Status = "draft-po";
             request.Date = DateTime.UtcNow.ToString("dd/MM/yyyy");
             request.GstAmount = request.TotalAmount * 0.18m;
@@ -79,7 +79,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "Procurement PO Transmitted",
                 Message = $"PO {po.Id} successfully released. Supplier notified to dispatch drug crates.",

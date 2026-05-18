@@ -75,7 +75,7 @@ namespace HospitalPharma.Api.Controllers
                 case "reserve_bed":
                     _stateService.Notifications.Add(new MedicalNotification
                     {
-                        Id = "n_" + DateTime.UtcNow.Ticks,
+                        Id = "n_" + Guid.NewGuid().ToString("N"),
                         Type = "success",
                         Title = "ICU Bed Allocated",
                         Message = "ICU Bed 08 successfully allocated to Emergency Patient Trauma Case #104.",
@@ -94,7 +94,7 @@ namespace HospitalPharma.Api.Controllers
                     }
                     _stateService.Notifications.Add(new MedicalNotification
                     {
-                        Id = "n_" + DateTime.UtcNow.Ticks,
+                        Id = "n_" + Guid.NewGuid().ToString("N"),
                         Type = "success",
                         Title = "Purchase Order Drafted",
                         Message = "PO #7781 generated for Pfizer Distribution Corp (100 Insulin vials). Pending Finance signoff.",

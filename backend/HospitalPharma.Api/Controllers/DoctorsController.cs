@@ -45,7 +45,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "info",
                 Title = "Practitioner Status Swapped",
                 Message = $"Staff {doctor.Name} duty state manually adjusted to {doctor.Status.ToUpper()}.",
@@ -68,7 +68,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "Staff Allocation Finalized",
                 Message = $"Head Lead {request.NurseName} allocated to supervise {doctor.Name}'s consultations.",

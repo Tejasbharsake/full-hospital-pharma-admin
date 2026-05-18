@@ -77,7 +77,10 @@ export interface Invoice {
   providedIn: 'root'
 })
 export class StateService {
-  private apiUrl = 'https://localhost:7150/api';
+  // Dynamic runtime API endpoint configuration for production containerized scaling
+  private apiUrl = typeof window !== 'undefined' && (window as any).env?.apiUrl 
+    ? (window as any).env.apiUrl 
+    : 'https://localhost:7150/api';
 
   // Theme state
   theme = signal<'dark' | 'light'>('dark');

@@ -15,7 +15,7 @@ namespace HospitalPharma.Api.Controllers
             _stateService = stateService;
         }
 
-        [HttpGet("medications")]
+        [HttpGet("inventory")]
         public IActionResult GetMedications([FromQuery] bool? lowStockOnly)
         {
             var meds = _stateService.Medications.AsQueryable();
@@ -36,11 +36,25 @@ namespace HospitalPharma.Api.Controllers
             return Ok(med);
         }
 
-        [HttpPost("medications/scan")]
-        public IActionResult ScanBarcode([FromBody] BarcodeScanRequest request)
+        [HttpPost("scan-barcode")]
+        public IActionResult ScanBarcode([FromBody] BarcodeScanRequest? request = null)
         {
+            string barcode = request?.BarcodeRaw ?? "";
+            
+            // If empty (simulating the client-side scan triggering), pick a random medication from the database
+            if (string.IsNullOrEmpty(barcode))
+            {
+                var allMeds = _stateService.Medications.ToList();
+                if (allMeds.Any())
+                {
+                    // Prioritize scanning low-stock items to make the dashboard alerts interactive!
+                    var randomMed = allMeds.FirstOrDefault(m => m.Stock < 10) ?? allMeds[new Random().Next(allMeds.Count)];
+                    barcode = randomMed.Id;
+                }
+            }
+
             // Decodes a raw scan string (e.g. BCH-PF-1102) to match standard stock
-            var med = _stateService.Medications.FirstOrDefault(m => m.BatchCode == request.BarcodeRaw || m.Id == request.BarcodeRaw);
+            var med = _stateService.Medications.FirstOrDefault(m => m.BatchCode == barcode || m.Id == barcode);
             if (med == null)
             {
                 return NotFound(new { Message = "RFID/Barcode not matched in standard logistics database." });
@@ -48,7 +62,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "RFID Scan Decoded",
                 Message = $"Product: {med.Name} ({med.BatchCode}) identified via scanner. Inventory matched.",
@@ -92,7 +106,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "Purchase Order Drafted",
                 Message = "PO #7781 generated for Pfizer Distribution Corp (100 Insulin vials). Stock auto-allocated.",

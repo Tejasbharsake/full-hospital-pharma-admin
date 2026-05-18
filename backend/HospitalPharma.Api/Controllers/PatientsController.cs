@@ -30,7 +30,7 @@ namespace HospitalPharma.Api.Controllers
 
             if (!string.IsNullOrWhiteSpace(status) && status.ToUpper() != "ALL")
             {
-                query = query.Where(p => p.Status.Equals(status, StringComparison.OrdinalIgnoreCase));
+                query = query.Where(p => p.Status.ToLower() == status.ToLower());
             }
 
             return Ok(query.ToList());
@@ -52,7 +52,7 @@ namespace HospitalPharma.Api.Controllers
                 return BadRequest(new { Message = "Patient name is required." });
             }
 
-            request.Id = $"P-{new Random().Next(1000, 9999)}";
+            request.Id = $"P-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
             request.LastVisit = DateTime.UtcNow.ToString("dd/MM/yyyy");
             request.ClinicalHistory = new List<ClinicalEvent>
             {
@@ -64,7 +64,7 @@ namespace HospitalPharma.Api.Controllers
             // Add notification
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "EHR Record Created",
                 Message = $"Patient {request.Name} successfully registered. System initialized health passport card.",
@@ -120,7 +120,7 @@ namespace HospitalPharma.Api.Controllers
 
             _stateService.Notifications.Add(new MedicalNotification
             {
-                Id = "n_" + DateTime.UtcNow.Ticks,
+                Id = "n_" + Guid.NewGuid().ToString("N"),
                 Type = "success",
                 Title = "EHR Document Uploaded",
                 Message = $"File: {fileToUpload} attached to patient {patient.Name} EHR record.",
