@@ -1,1 +1,209 @@
-/* You can add global styles to this file, and also import other style files */
+/* Google Fonts - Inter and Outfit for sleek dashboards */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
+/* Tailwind Directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Core Theme and Base Styles */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #030712; /* Start in dark mode by default for that premium investor feel */
+  color: #f3f4f6;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+/* Custom Scrollbar styled for high-end SaaS platforms */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* Premium Glassmorphism & UI Component Styles */
+.glass-panel {
+  background: rgba(11, 19, 43, 0.45);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  border-radius: 16px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(6, 182, 212, 0.3);
+  box-shadow: 0 12px 40px -10px rgba(6, 182, 212, 0.15), 0 0 15px rgba(6, 182, 212, 0.05);
+  transform: translateY(-2px);
+}
+
+/* Light Theme overrides when .light class is active */
+.light {
+  body {
+    background-color: #f8fafc;
+    color: #1e293b;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: rgba(241, 245, 249, 0.5);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.2);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.4);
+  }
+
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .glass-panel-hover:hover {
+    border-color: rgba(59, 130, 246, 0.3);
+    box-shadow: 0 12px 40px -10px rgba(59, 130, 246, 0.15), 0 0 15px rgba(59, 130, 246, 0.05);
+  }
+
+  .glow-cyan-border {
+    border-color: rgba(59, 130, 246, 0.4) !important;
+  }
+  .glow-purple-border {
+    border-color: rgba(168, 85, 247, 0.4) !important;
+  }
+}
+
+/* Glowing Border System (Silicon Valley Premium Style) */
+.glow-cyan-border {
+  border: 1px solid rgba(6, 182, 212, 0.3) !important;
+  box-shadow: 0 0 15px rgba(6, 182, 212, 0.1) !important;
+}
+
+.glow-purple-border {
+  border: 1px solid rgba(168, 85, 247, 0.3) !important;
+  box-shadow: 0 0 15px rgba(168, 85, 247, 0.1) !important;
+}
+
+/* Neon Glow Ambient Overlays */
+.neon-glow-cyan {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, rgba(6, 182, 212, 0) 70%);
+  pointer-events: none;
+  filter: blur(40px);
+}
+
+.neon-glow-purple {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0) 70%);
+  pointer-events: none;
+  filter: blur(50px);
+}
+
+/* Linear & Stripe Style Grid Mesh Background */
+.bg-mesh-grid {
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center;
+}
+
+.light .bg-mesh-grid {
+  background-image: 
+    linear-gradient(rgba(15, 23, 42, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.015) 1px, transparent 1px);
+}
+
+/* Ripple & Micro Interaction Animations */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); opacity: 0.5; }
+  50% { transform: scale(1.05); opacity: 0.8; }
+  100% { transform: scale(0.95); opacity: 0.5; }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* AG Grid styling adjustments for custom premium glass look */
+.ag-theme-alpine {
+  --ag-background-color: transparent !important;
+  --ag-odd-row-background-color: rgba(255, 255, 255, 0.01) !important;
+  --ag-header-background-color: rgba(11, 19, 43, 0.3) !important;
+  --ag-border-color: rgba(255, 255, 255, 0.08) !important;
+  --ag-row-hover-color: rgba(6, 182, 212, 0.05) !important;
+  --ag-selected-row-color: rgba(6, 182, 212, 0.1) !important;
+  --ag-font-family: 'Inter', sans-serif !important;
+  --ag-text-color: #f3f4f6 !important;
+  --ag-header-foreground-color: #9ca3af !important;
+  
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.light .ag-theme-alpine {
+  --ag-background-color: transparent !important;
+  --ag-odd-row-background-color: rgba(0, 0, 0, 0.01) !important;
+  --ag-header-background-color: rgba(255, 255, 255, 0.8) !important;
+  --ag-border-color: rgba(226, 232, 240, 0.8) !important;
+  --ag-row-hover-color: rgba(59, 130, 246, 0.05) !important;
+  --ag-selected-row-color: rgba(59, 130, 246, 0.1) !important;
+  --ag-text-color: #1e293b !important;
+  --ag-header-foreground-color: #64748b !important;
+  
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+}
+
+/* Master Fade-in View Transition */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
