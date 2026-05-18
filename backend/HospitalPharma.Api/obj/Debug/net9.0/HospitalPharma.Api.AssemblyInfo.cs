@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HospitalPharma.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2040d609311b29dcb872f75c54d30cd1d7c9e2a0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+765546f595138632acfd5d81fb26027a9abc7e53")]
 [assembly: System.Reflection.AssemblyProductAttribute("HospitalPharma.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HospitalPharma.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
