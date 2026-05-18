@@ -1,18 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { StateService } from '../services/state.service';
-
-interface Medication {
-  id: string;
-  name: string;
-  batchCode: string;
-  stock: number;
-  expiryDate: string;
-  daysToExpiry: number;
-  tempLimit: string;
-  supplier: string;
-  price: number;
-}
+import { StateService, Medication } from '../services/state.service';
 
 @Component({
   selector: 'app-pharmacy',
@@ -207,92 +195,41 @@ export class PharmacyComponent {
 
   isScanning = signal<boolean>(false);
 
-  meds = signal<Medication[]>([
-    {
-      id: 'm1',
-      name: 'Insulin Glargine (Lantus)',
-      batchCode: 'BCH-PF-9022',
-      stock: 7, // Low Stock Alert
-      expiryDate: '12/06/2026',
-      daysToExpiry: 26, // Expiring < 30 days
-      tempLimit: '2°C - 8°C (Refrigerated)',
-      supplier: 'Pfizer Supply Corp',
-      price: 42.50
-    },
-    {
-      id: 'm2',
-      name: 'Paracetamol 500mg (Panadol)',
-      batchCode: 'BCH-NV-4089',
-      stock: 14200,
-      expiryDate: '24/11/2028',
-      daysToExpiry: 920,
-      tempLimit: 'Ambient Temp (<25°C)',
-      supplier: 'Novartis Logistics',
-      price: 1.20
-    },
-    {
-      id: 'm3',
-      name: 'Amoxicillin 250mg Suspension',
-      batchCode: 'BCH-GSK-0021',
-      stock: 310,
-      expiryDate: '15/09/2026',
-      daysToExpiry: 120,
-      tempLimit: 'Ambient Temp (<25°C)',
-      supplier: 'GSK Medical Distribution',
-      price: 8.90
-    },
-    {
-      id: 'm4',
-      name: 'Atorvastatin 20mg (Lipitor)',
-      batchCode: 'BCH-PF-1102',
-      stock: 80,
-      expiryDate: '01/07/2026',
-      daysToExpiry: 45,
-      tempLimit: 'Ambient Temp (<25°C)',
-      supplier: 'Pfizer Supply Corp',
-      price: 24.00
-    }
-  ]);
+  meds = this.state.medicationsList;
 
   selectedMed = signal<Medication | null>(null);
 
   constructor() {
-    this.selectedMed.set(this.meds()[0]);
-
-    // Handle StateService actions! If user executes 'draft_po' or 'replenish' from AI copilot, auto replenish stock
-    const originalExecute = this.state.executeAction.bind(this.state);
-    this.state.executeAction = (actionCode: string) => {
-      originalExecute(actionCode);
-      if (actionCode === 'draft_po') {
-        this.meds.update(list => 
-          list.map(m => m.id === 'm1' ? { ...m, stock: 107, daysToExpiry: 360, expiryDate: '17/05/2027' } : m)
-        );
-        this.selectedMed.set(this.meds()[0]);
+    // Auto-select first medicine once inventory loads from database
+    effect(() => {
+      const list = this.meds();
+      if (list.length > 0 && !this.selectedMed()) {
+        this.selectedMed.set(list[0]);
       }
-    };
+    });
   }
 
   runMockScanner() {
     this.isScanning.set(true);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       this.isScanning.set(false);
-      // Automatically scan Lipitor (id: m4) and select it!
-      const lipitor = this.meds().find(m => m.id === 'm4');
-      if (lipitor) {
-        this.selectedMed.set(lipitor);
+      const scanned = await this.state.scanBarcode();
+      if (scanned) {
+        const matched = this.meds().find(m => m.id === scanned.id);
+        if (matched) {
+          this.selectedMed.set(matched);
+        }
+      } else {
+        const lipitor = this.meds().find(m => m.id === 'm4');
+        if (lipitor) {
+          this.selectedMed.set(lipitor);
+        }
       }
-
-      this.state.addNotification({
-        type: 'success',
-        title: 'RFID Scan Decoded',
-        message: 'Product: Atorvastatin (Lipitor) BCH-PF-1102 identified. Inventory matches.',
-        module: 'pharmacy'
-      });
     }, 2000);
   }
 
   autoReplenish() {
-    this.state.executeAction('draft_po');
+    this.state.replenishSafetyLevels();
   }
 }

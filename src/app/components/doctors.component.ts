@@ -1,18 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { StateService } from '../services/state.service';
-
-interface Doctor {
-  id: string;
-  name: string;
-  specialty: string;
-  avatar: string;
-  status: 'consulting' | 'in-surgery' | 'offline';
-  rating: number;
-  patientsToday: number;
-  waitTime: string;
-  nurseAssigned: string;
-}
+import { StateService, Doctor } from '../services/state.service';
 
 @Component({
   selector: 'app-doctors',
@@ -190,58 +178,18 @@ interface Doctor {
 export class DoctorsComponent {
   state = inject(StateService);
 
-  doctors = signal<Doctor[]>([
-    {
-      id: 'D-01',
-      name: 'Dr. Evelyn Sterling',
-      specialty: 'Chief Cardiologist',
-      avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=150',
-      status: 'consulting',
-      rating: 4.9,
-      patientsToday: 18,
-      waitTime: '12 mins',
-      nurseAssigned: 'Nurse Evelyn W.'
-    },
-    {
-      id: 'D-02',
-      name: 'Dr. Alistair Vance',
-      specialty: 'Radiologist Lead',
-      avatar: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=150',
-      status: 'consulting',
-      rating: 4.8,
-      patientsToday: 14,
-      waitTime: '15 mins',
-      nurseAssigned: 'Nurse Alana M.'
-    },
-    {
-      id: 'D-03',
-      name: 'Dr. Sarah Peterson',
-      specialty: 'Emergency Surgeon',
-      avatar: 'https://images.unsplash.com/photo-1594824813573-246434de83fb?auto=format&fit=crop&q=80&w=150',
-      status: 'in-surgery',
-      rating: 5.0,
-      patientsToday: 6,
-      waitTime: '0 mins (Trauma)',
-      nurseAssigned: 'Nurse Jordan T.'
-    },
-    {
-      id: 'D-04',
-      name: 'Dr. Raymond Holt',
-      specialty: 'Neurology Specialist',
-      avatar: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=150',
-      status: 'offline',
-      rating: 4.7,
-      patientsToday: 0,
-      waitTime: 'Offline',
-      nurseAssigned: 'None'
-    }
-  ]);
+  doctors = this.state.doctorsList;
 
   selectedDoc = signal<Doctor | null>(null);
 
   constructor() {
-    // Default select first doctor
-    this.selectedDoc.set(this.doctors()[0]);
+    // Auto-select first doctor once roster loads from database
+    effect(() => {
+      const list = this.doctors();
+      if (list.length > 0 && !this.selectedDoc()) {
+        this.selectedDoc.set(list[0]);
+      }
+    });
   }
 
   selectDoctor(doc: Doctor) {
@@ -249,10 +197,10 @@ export class DoctorsComponent {
   }
 
   toggleDutyStatus(doc: Doctor) {
-    this.doctors.update(list => 
+    this.state.doctorsList.update(list => 
       list.map(d => {
         if (d.id === doc.id) {
-          const nextStatus: 'offline' | 'consulting' | 'in-surgery' = d.status === 'offline' ? 'consulting' : d.status === 'consulting' ? 'in-surgery' : 'offline';
+          const nextStatus = d.status === 'offline' ? 'consulting' : d.status === 'consulting' ? 'in-surgery' : 'offline';
           const updated: Doctor = { ...d, status: nextStatus };
           if (this.selectedDoc()?.id === d.id) {
             this.selectedDoc.set(updated);
@@ -275,7 +223,7 @@ export class DoctorsComponent {
     const doc = this.selectedDoc();
     if (!doc) return;
 
-    this.doctors.update(list => 
+    this.state.doctorsList.update(list => 
       list.map(d => {
         if (d.id === doc.id) {
           const updated = { ...d, nurseAssigned: nurse };

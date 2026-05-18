@@ -58,7 +58,7 @@ interface Bed {
             </svg>
           </div>
           <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white tracking-tight">14,809</h3>
+            <h3 class="text-2xl font-bold text-white tracking-tight">{{ state.dashboardStats().activePatients }}</h3>
             <span class="text-3xs font-semibold text-emerald-400 flex items-center gap-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -78,7 +78,7 @@ interface Bed {
             </svg>
           </div>
           <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white tracking-tight">148 / 624</h3>
+            <h3 class="text-2xl font-bold text-white tracking-tight">{{ state.dashboardStats().doctorsOnDuty }} Active</h3>
             <span class="text-3xs font-semibold text-emerald-400 flex items-center gap-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -97,7 +97,7 @@ interface Bed {
             <span class="px-2 py-0.5 rounded-full bg-rose-950 text-rose-400 border border-rose-500/20 text-4xs font-bold animate-pulse">CRITICAL</span>
           </div>
           <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white tracking-tight">4 Active</h3>
+            <h3 class="text-2xl font-bold text-white tracking-tight">{{ state.dashboardStats().pharmacyStockAlerts }} Alerts</h3>
             <span class="text-3xs font-semibold text-rose-400 flex items-center gap-1">
               Trauma: Siren 03 approaching
             </span>
@@ -114,7 +114,7 @@ interface Bed {
             </svg>
           </div>
           <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white tracking-tight">$94,820</h3>
+            <h3 class="text-2xl font-bold text-white tracking-tight">$ {{ state.dashboardStats().dailyRevenue | number:'1.2-2' }}</h3>
             <span class="text-3xs font-semibold text-emerald-400 flex items-center gap-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -310,7 +310,7 @@ interface Bed {
           </div>
 
           <div class="space-y-4 h-48 overflow-y-auto pr-1">
-            <div *ngFor="let log of activityLogs" class="relative pl-6 pb-2 border-l border-brand-border-dark last:border-0 text-left">
+            <div *ngFor="let log of activityLogs()" class="relative pl-6 pb-2 border-l border-brand-border-dark last:border-0 text-left">
               <!-- Timeline node dot -->
               <div class="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-slate-950 border-2 border-brand-cyan flex items-center justify-center shadow-glow-cyan"></div>
               
@@ -320,10 +320,9 @@ interface Bed {
               </div>
               <p class="text-3xs text-slate-400 mt-1 leading-normal font-medium">{{ log.message }}</p>
               <div class="flex items-center gap-2 mt-1.5">
-                <span class="text-4xs uppercase px-1.5 py-0.5 rounded bg-slate-900 border border-brand-border-dark text-slate-500 font-bold">
+                <span class="text-4xs uppercase px-1.5 py-0.5 rounded bg-slate-900 border border-brand-border-dark text-brand-cyan font-bold">
                   {{ log.module }}
                 </span>
-                <span *ngIf="log.user" class="text-4xs text-slate-600 font-semibold">Logged by {{ log.user }}</span>
               </div>
             </div>
           </div>
@@ -374,42 +373,13 @@ export class DashboardComponent {
     }
   ];
 
-  activityLogs = [
-    {
-      title: 'Emergency Alarm Dispatched',
-      message: 'ALS Ambulance 03 carrying critical cardiac case checked in GPS perimeter. Medical team pre-auth confirmed.',
-      time: '18:01',
-      module: 'emergency',
-      user: 'EHR Dispatcher'
-    },
-    {
-      title: 'MRI Lab Report Released',
-      message: 'MRI scans for patient Clara Oswald (ID: P-9082) finalized, compiled, and compiled into PDF. Signed by Chief Alistair Vance.',
-      time: '17:40',
-      module: 'laboratory',
-      user: 'Dr. A. Vance'
-    },
-    {
-      title: 'Pfizer Order Drafted',
-      message: 'System automatically compiled safety replenishments: Insulin Glargine (100 Vials) and drafted Purchase Order #7781.',
-      time: '16:55',
-      module: 'pharmacy',
-      user: 'State Engine'
-    },
-    {
-      title: 'Insurance Claim Filed',
-      message: 'Apre-auth surgical request for Marcus Brody (Claim: C-8890) filed successfully with Blue Cross Blue Shield.',
-      time: '15:20',
-      module: 'billing',
-      user: 'Finance Assistant'
-    }
-  ];
+  activityLogs = this.state.notifications;
 
   constructor() {
     // Monitor StateService actions! If user runs 'reserve_bed' from AI Copilot, reserve Bed ICU-08
     const originalExecute = this.state.executeAction.bind(this.state);
-    this.state.executeAction = (actionCode: string) => {
-      originalExecute(actionCode);
+    this.state.executeAction = async (actionCode: string) => {
+      await originalExecute(actionCode);
       if (actionCode === 'reserve_bed') {
         this.beds.update(list => 
           list.map(b => b.id === 'b8' ? { ...b, status: 'reserved', patient: 'Case #104' } : b)

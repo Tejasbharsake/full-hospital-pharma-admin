@@ -1,18 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { StateService } from '../services/state.service';
-
-interface Invoice {
-  id: string;
-  patientName: string;
-  date: string;
-  totalAmount: number;
-  gstAmount: number;
-  insuranceShare: number;
-  netPayable: number;
-  status: 'settled' | 'pending' | 'draft-po';
-  paymentMode?: string;
-}
+import { StateService, Invoice } from '../services/state.service';
 
 @Component({
   selector: 'app-billing',
@@ -180,117 +168,33 @@ interface Invoice {
 export class BillingComponent {
   state = inject(StateService);
 
-  invoices = signal<Invoice[]>([
-    {
-      id: 'INV-8890',
-      patientName: 'Clara Oswald (EHR: P-9082)',
-      date: '17/05/2026',
-      totalAmount: 1800.00,
-      gstAmount: 324.00,
-      insuranceShare: 1600.00,
-      netPayable: 524.00,
-      status: 'pending',
-      paymentMode: 'Aegis Wallet'
-    },
-    {
-      id: 'INV-4412',
-      patientName: 'John Doe (EHR: P-1024)',
-      date: '17/05/2026',
-      totalAmount: 120.00,
-      gstAmount: 21.60,
-      insuranceShare: 90.00,
-      netPayable: 51.60,
-      status: 'settled',
-      paymentMode: 'Credit Card / Visa'
-    },
-    {
-      id: 'PO-7781',
-      patientName: 'Pfizer Distribution Corp (Supplier)',
-      date: '17/05/2026',
-      totalAmount: 4250.00,
-      gstAmount: 765.00,
-      insuranceShare: 0,
-      netPayable: 5015.00,
-      status: 'draft-po'
-    }
-  ]);
+  invoices = this.state.invoicesList;
 
   selectedInvoice = signal<Invoice | null>(null);
 
   constructor() {
-    this.selectedInvoice.set(this.invoices()[0]);
-
-    // Handle StateService actions! If user executes 'draft_po' from AI copilot, append Pfizer PO in pending draft status
-    const originalExecute = this.state.executeAction.bind(this.state);
-    this.state.executeAction = (actionCode: string) => {
-      originalExecute(actionCode);
-      if (actionCode === 'draft_po') {
-        const pfizerPoExists = this.invoices().some(inv => inv.id === 'PO-7781');
-        if (!pfizerPoExists) {
-          const newPo: Invoice = {
-            id: 'PO-7781',
-            patientName: 'Pfizer Distribution Corp (Supplier)',
-            date: '17/05/2026',
-            totalAmount: 4250.00,
-            gstAmount: 765.00,
-            insuranceShare: 0,
-            netPayable: 5015.00,
-            status: 'draft-po'
-          };
-          this.invoices.update(list => [newPo, ...list]);
-        }
-        // Jump to PO-7781 selection
-        const pfizer = this.invoices().find(inv => inv.id === 'PO-7781');
-        if (pfizer) {
-          this.selectedInvoice.set(pfizer);
-        }
+    // Auto-select first invoice once loaded from database
+    effect(() => {
+      const list = this.invoices();
+      if (list.length > 0 && !this.selectedInvoice()) {
+        this.selectedInvoice.set(list[0]);
       }
-    };
+    });
   }
 
   settleInvoice() {
     const inv = this.selectedInvoice();
     if (!inv || inv.status === 'settled') return;
 
-    this.invoices.update(list => 
-      list.map(i => {
-        if (i.id === inv.id) {
-          const updated = { ...i, status: 'settled' as const };
-          this.selectedInvoice.set(updated);
-          return updated;
-        }
-        return i;
-      })
-    );
-
-    this.state.addNotification({
-      type: 'success',
-      title: 'Invoice Settled',
-      message: `Payment of $ ${inv.netPayable} received successfully. Receipt generated.`,
-      module: 'billing'
-    });
+    this.state.settleInvoice(inv.id, inv.paymentMode || "Aegis Wallet");
+    this.selectedInvoice.set({ ...inv, status: 'settled' });
   }
 
   approvePo() {
     const inv = this.selectedInvoice();
     if (!inv) return;
 
-    this.invoices.update(list => 
-      list.map(i => {
-        if (i.id === inv.id) {
-          const updated = { ...i, status: 'settled' as const };
-          this.selectedInvoice.set(updated);
-          return updated;
-        }
-        return i;
-      })
-    );
-
-    this.state.addNotification({
-      type: 'success',
-      title: 'Procurement PO Transmitted',
-      message: 'PO #7781 successfully released. Supplier Pfizer notified to dispatch drug crates.',
-      module: 'pharmacy'
-    });
+    this.state.releasePo(inv.id);
+    this.selectedInvoice.set({ ...inv, status: 'settled' });
   }
 }

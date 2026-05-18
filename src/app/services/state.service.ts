@@ -24,10 +24,61 @@ export interface SearchResult {
   route: string;
 }
 
+export interface Patient {
+  id: string;
+  name: string;
+  age: number;
+  gender: string;
+  status: 'ICU' | 'OPD' | 'Discharged';
+  assignedDoctor: string;
+  insurance: string;
+  bloodType: string;
+  allergies: string;
+  lastVisit: string;
+}
+
+export interface Doctor {
+  id: string;
+  name: string;
+  specialty: string;
+  avatar: string;
+  status: string;
+  rating: number;
+  patientsToday: number;
+  waitTime: string;
+  nurseAssigned: string;
+}
+
+export interface Medication {
+  id: string;
+  name: string;
+  batchCode: string;
+  stock: number;
+  expiryDate: string;
+  daysToExpiry: number;
+  tempLimit: string;
+  supplier: string;
+  price: number;
+}
+
+export interface Invoice {
+  id: string;
+  patientName: string;
+  date: string;
+  totalAmount: number;
+  gstAmount: number;
+  insuranceShare: number;
+  netPayable: number;
+  status: string;
+  paymentMode?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class StateService {
+  private apiUrl = 'https://localhost:7150/api';
+
   // Theme state
   theme = signal<'dark' | 'light'>('dark');
 
@@ -53,56 +104,28 @@ export class StateService {
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=120'
   });
 
-  // Simulated live medical notification feed
-  notifications = signal<MedicalNotification[]>([
-    {
-      id: 'n1',
-      type: 'critical',
-      title: 'Emergency Admission',
-      message: 'Trauma Case #104 arriving via Ambulance 03 in 4 mins. Severe respiratory distress. Team Red dispatched.',
-      time: 'Just now',
-      read: false,
-      module: 'emergency'
-    },
-    {
-      id: 'n2',
-      type: 'warning',
-      title: 'Low Pharmacy Inventory',
-      message: 'Insulin Glargine (Lantus) stock is below critical safety threshold (7 vials left).',
-      time: '12m ago',
-      read: false,
-      module: 'pharmacy'
-    },
-    {
-      id: 'n3',
-      type: 'success',
-      title: 'Lab Report Released',
-      message: 'MRI Scan for patient Clara Oswald (ID: P-9082) is ready and signed by Dr. Vance.',
-      time: '1h ago',
-      read: true,
-      module: 'laboratory'
-    },
-    {
-      id: 'n4',
-      type: 'info',
-      title: 'Insurance Claim Settled',
-      message: 'Cigna Health pre-auth approved for surgery scheduling of patient Marcus Brody.',
-      time: '3h ago',
-      read: true,
-      module: 'billing'
-    }
-  ]);
-
-  // AI Chat Logs
+  // Database-backed Signals
+  patientsList = signal<Patient[]>([]);
+  doctorsList = signal<Doctor[]>([]);
+  medicationsList = signal<Medication[]>([]);
+  invoicesList = signal<Invoice[]>([]);
+  notifications = signal<MedicalNotification[]>([]);
   chatHistory = signal<ChatMessage[]>([
     {
       sender: 'ai',
-      text: 'Hello Evelyn! I am your AI Clinical & Pharmaceutical Copilot. I have indexed today\'s schedules, OPD queues, emergency entries, and pharma supply routes. How can I assist you in running the campus today?',
+      text: "Hello Evelyn! I am your AI Clinical & Pharmaceutical Copilot. I have indexed today's schedules, OPD queues, emergency entries, and pharma supply routes. How can I assist you in running the campus today?",
       timestamp: new Date()
     }
   ]);
 
-  // Search Index mock data
+  dashboardStats = signal({
+    activePatients: 0,
+    doctorsOnDuty: 0,
+    pharmacyStockAlerts: 0,
+    dailyRevenue: 0
+  });
+
+  // Search Index mock data (falls back to this)
   private searchIndex = [
     { title: 'Clara Oswald', description: 'Patient (ID: P-9082) • Active in Ward ICU-A', category: 'Patient', route: 'patients' },
     { title: 'John Doe', description: 'Patient (ID: P-1024) • OPD Queue #08', category: 'Patient', route: 'patients' },
@@ -130,6 +153,9 @@ export class StateService {
   unreadCount = computed(() => this.notifications().filter(n => !n.read).length);
 
   constructor() {
+    // Load initial data from live backend
+    this.refreshAllData();
+
     // Automatically apply theme CSS classes to the HTML body
     effect(() => {
       const currentTheme = this.theme();
@@ -156,6 +182,43 @@ export class StateService {
     }
   }
 
+  // Load / Refresh all database entries from .NET backend API
+  async refreshAllData() {
+    try {
+      const [patientsRes, doctorsRes, medsRes, invoicesRes, statsRes, notifsRes] = await Promise.all([
+        fetch(`${this.apiUrl}/patients`),
+        fetch(`${this.apiUrl}/doctors`),
+        fetch(`${this.apiUrl}/pharmacy/inventory`),
+        fetch(`${this.apiUrl}/billing/invoices`),
+        fetch(`${this.apiUrl}/dashboard/stats`),
+        fetch(`${this.apiUrl}/dashboard/notifications`)
+      ]);
+
+      if (patientsRes.ok) this.patientsList.set(await patientsRes.json());
+      if (doctorsRes.ok) this.doctorsList.set(await doctorsRes.json());
+      if (medsRes.ok) this.medicationsList.set(await medsRes.json());
+      if (invoicesRes.ok) this.invoicesList.set(await invoicesRes.json());
+      if (statsRes.ok) this.dashboardStats.set(await statsRes.json());
+      if (notifsRes.ok) {
+        const notifData = await notifsRes.json();
+        // Map time field if empty
+        const mappedNotifs = notifData.map((n: any) => ({
+          id: n.id,
+          type: n.type,
+          title: n.title,
+          message: n.message,
+          time: n.time || 'Just now',
+          read: n.read,
+          module: n.module
+        }));
+        this.notifications.set(mappedNotifs);
+      }
+    } catch (err) {
+      console.warn("Backend API not reachable. Using simulated state updates.", err);
+      // Fallback mocks if required
+    }
+  }
+
   // Toggle dark/light theme
   toggleTheme() {
     this.theme.update(t => t === 'dark' ? 'light' : 'dark');
@@ -167,14 +230,19 @@ export class StateService {
   }
 
   // Read all notifications
-  markAllNotificationsAsRead() {
-    this.notifications.update(list => 
-      list.map(n => ({ ...n, read: true }))
-    );
+  async markAllNotificationsAsRead() {
+    try {
+      await fetch(`${this.apiUrl}/dashboard/notifications/read-all`, { method: 'PUT' });
+      this.refreshAllData();
+    } catch {
+      this.notifications.update(list => 
+        list.map(n => ({ ...n, read: true }))
+      );
+    }
   }
 
   // Add new notification dynamically
-  addNotification(n: Omit<MedicalNotification, 'id' | 'time' | 'read'>) {
+  async addNotification(n: Omit<MedicalNotification, 'id' | 'time' | 'read'>) {
     const newNotif: MedicalNotification = {
       ...n,
       id: 'n_' + Date.now(),
@@ -184,85 +252,166 @@ export class StateService {
     this.notifications.update(list => [newNotif, ...list]);
   }
 
-  // Send message to AI Assistant
-  sendAiMessage(text: string) {
+  // Submit Fast Patient Intake (CRUD - Insert)
+  async submitPatientIntake(patient: Patient) {
+    try {
+      const res = await fetch(`${this.apiUrl}/patients`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patient)
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to commit patient intake to backend", err);
+      // Offline fallback
+      this.patientsList.update(list => [patient, ...list]);
+    }
+  }
+
+  // Settle Invoice (CRUD - Update)
+  async settleInvoice(invoiceId: string, paymentMode: string) {
+    try {
+      const res = await fetch(`${this.apiUrl}/billing/invoices/${invoiceId}/settle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentMode })
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to settle invoice via backend", err);
+    }
+  }
+
+  // Create PO Draft (CRUD - Insert)
+  async createPoDraft(po: Invoice) {
+    try {
+      const res = await fetch(`${this.apiUrl}/billing/invoices/po-draft`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(po)
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to create PO Draft on backend", err);
+    }
+  }
+
+  // Release Purchase Order (CRUD - Update)
+  async releasePo(invoiceId: string) {
+    try {
+      const res = await fetch(`${this.apiUrl}/billing/invoices/${invoiceId}/release-po`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to release PO via backend", err);
+    }
+  }
+
+  // Scan RFID Barcode (Pharma - Update)
+  async scanBarcode() {
+    try {
+      const res = await fetch(`${this.apiUrl}/pharmacy/scan-barcode`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+        return await res.json();
+      }
+    } catch (err) {
+      console.error("Failed to execute barcode scan on backend", err);
+    }
+    return null;
+  }
+
+  // Replenish safety levels (Pharma - Update)
+  async replenishSafetyLevels() {
+    try {
+      const res = await fetch(`${this.apiUrl}/pharmacy/replenish`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to replenish safety levels on backend", err);
+    }
+  }
+
+  // Send message to AI Assistant (Copilot Integration)
+  async sendAiMessage(text: string) {
     if (!text.trim()) return;
 
     // Append user message
-    this.chatHistory.update(history => [...history, {
+    const userMsg: ChatMessage = {
       sender: 'user',
       text: text,
       timestamp: new Date()
-    }]);
+    };
+    this.chatHistory.update(history => [...history, userMsg]);
 
-    // Simulate AI thinking and reply
-    setTimeout(() => {
-      let aiText = '';
-      let actions: ChatMessage['actions'] = [];
-
-      const query = text.toLowerCase();
-
-      if (query.includes('bed') || query.includes('icu') || query.includes('allocate')) {
-        aiText = 'I\'ve checked the IPD Ward Management status. ICU Bed 08 is currently open. Would you like me to reserve it for the emergency patient arriving in 4 minutes?';
-        actions = [
-          { label: 'Reserve Bed ICU-08', actionCode: 'reserve_bed' },
-          { label: 'Show Bed Grid', actionCode: 'go_to_ipd' }
-        ];
-      } else if (query.includes('insulin') || query.includes('stock') || query.includes('pharma')) {
-        aiText = 'We have 7 vials of Insulin Glargine left at Pharmacy Block A. I can auto-draft a purchase order to Pfizer Distribution Corp for 100 vials to replenish safety levels.';
-        actions = [
-          { label: 'Draft Purchase Order', actionCode: 'draft_po' },
-          { label: 'View Pharmacy Inventory', actionCode: 'go_to_pharmacy' }
-        ];
-      } else if (query.includes('schedule') || query.includes('doctor')) {
-        aiText = 'Dr. Evelyn Sterling has 3 consults booked for the afternoon. Dr. Alistair Vance is available in Radiology for specialized CT review if required.';
-        actions = [
-          { label: 'View Doctor Calendar', actionCode: 'go_to_doctors' }
-        ];
-      } else if (query.includes('clear') || query.includes('reset')) {
-        aiText = 'Console states and conversation buffers cleared. What healthcare workflow would you like to model?';
-      } else {
-        aiText = 'Understood. I have initiated a background query across the EHR, CRM, and Supply Chain databases. I can help you search files, update patient charts, book consultation slots, or schedule drug batch dispatches. What is your next instruction?';
+    try {
+      const res = await fetch(`${this.apiUrl}/aicopilot/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      if (res.ok) {
+        const reply = await res.json();
+        const aiMsg: ChatMessage = {
+          sender: 'ai',
+          text: reply.text,
+          timestamp: new Date(reply.timestamp),
+          actions: reply.actions || undefined
+        };
+        this.chatHistory.update(history => [...history, aiMsg]);
+        await this.refreshAllData();
       }
-
-      this.chatHistory.update(history => [...history, {
-        sender: 'ai',
-        text: aiText,
-        timestamp: new Date(),
-        actions: actions.length > 0 ? actions : undefined
-      }]);
-    }, 800);
+    } catch (err) {
+      console.warn("AI backend offline. Running simulated fallback.", err);
+      // Simulated fallback
+      setTimeout(() => {
+        let aiText = 'Understood. I have initiated a background query across the EHR, CRM, and Supply Chain databases.';
+        this.chatHistory.update(history => [...history, {
+          sender: 'ai',
+          text: aiText,
+          timestamp: new Date()
+        }]);
+      }, 800);
+    }
   }
 
   // Trigger actions from AI Suggestions or command palette
-  executeAction(actionCode: string) {
+  async executeAction(actionCode: string) {
+    try {
+      const res = await fetch(`${this.apiUrl}/aicopilot/execute-action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actionCode })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        this.chatHistory.update(history => [...history, {
+          sender: 'ai',
+          text: data.reply,
+          timestamp: new Date()
+        }]);
+        await this.refreshAllData();
+      }
+    } catch (err) {
+      console.error("Failed to execute AI shortcut action on backend", err);
+    }
+
+    // Always process client-side routing triggers
     switch (actionCode) {
-      case 'reserve_bed':
-        this.addNotification({
-          type: 'success',
-          title: 'ICU Bed Allocated',
-          message: 'ICU Bed 08 successfully allocated to Emergency Patient Trauma Case #104.',
-          module: 'ipd'
-        });
-        this.chatHistory.update(history => [...history, {
-          sender: 'ai',
-          text: '✅ ICU Bed 08 successfully allocated. Team notified via ICU Token Display.',
-          timestamp: new Date()
-        }]);
-        break;
-      case 'draft_po':
-        this.addNotification({
-          type: 'success',
-          title: 'Purchase Order Drafted',
-          message: 'PO #7781 generated for Pfizer Distribution Corp (100 Insulin vials). Pending Finance signoff.',
-          module: 'billing'
-        });
-        this.chatHistory.update(history => [...history, {
-          sender: 'ai',
-          text: '✅ PO #7781 drafted for Pfizer Distribution. The draft is now available in your Billing & Invoices tab.',
-          timestamp: new Date()
-        }]);
-        break;
       case 'go_to_ipd':
         this.currentView.set('ipd');
         break;

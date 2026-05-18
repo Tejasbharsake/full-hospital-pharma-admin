@@ -306,56 +306,7 @@ export class PatientsComponent {
 
   filters = ['ALL', 'ICU', 'OPD', 'DISCHARGED'];
 
-  patientsList = signal<Patient[]>([
-    {
-      id: 'P-9082',
-      name: 'Clara Oswald',
-      age: 26,
-      gender: 'Female',
-      status: 'ICU',
-      assignedDoctor: 'Dr. Evelyn Sterling',
-      insurance: 'Blue Cross Shield',
-      bloodType: 'O Positive (O+)',
-      allergies: 'Penicillin, Latex',
-      lastVisit: '17/05/2026'
-    },
-    {
-      id: 'P-1024',
-      name: 'John Doe',
-      age: 48,
-      gender: 'Male',
-      status: 'OPD',
-      assignedDoctor: 'Dr. Alistair Vance',
-      insurance: 'Cigna Healthcare',
-      bloodType: 'A Positive (A+)',
-      allergies: 'Shellfish',
-      lastVisit: '17/05/2026'
-    },
-    {
-      id: 'P-4055',
-      name: 'Marcus Brody',
-      age: 63,
-      gender: 'Male',
-      status: 'OPD',
-      assignedDoctor: 'Dr. Sterling',
-      insurance: 'Aetna Clinical',
-      bloodType: 'B Positive (B+)',
-      allergies: 'None',
-      lastVisit: '16/05/2026'
-    },
-    {
-      id: 'P-6071',
-      name: 'Sarah Connor',
-      age: 39,
-      gender: 'Female',
-      status: 'Discharged',
-      assignedDoctor: 'Dr. Alistair Vance',
-      insurance: 'United Healthcare',
-      bloodType: 'O Negative (O-)',
-      allergies: 'Aspirin',
-      lastVisit: '10/05/2026'
-    }
-  ]);
+  patientsList = this.state.patientsList;
 
   filteredPatients() {
     let list = this.patientsList();
@@ -402,10 +353,10 @@ export class PatientsComponent {
       insurance: ins || 'Self Pay',
       bloodType: blood,
       allergies: allergies || 'None',
-      lastVisit: '17/05/2026'
+      lastVisit: new Date().toLocaleDateString('en-GB')
     };
 
-    this.patientsList.update(list => [newPatient, ...list]);
+    this.state.submitPatientIntake(newPatient);
     this.isRegistering.set(false);
 
     this.state.addNotification({
