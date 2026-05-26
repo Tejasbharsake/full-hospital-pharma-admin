@@ -1,0 +1,15 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\HospitalPharma.Api",
+    "\\HospitalPharma.Api\\bin",
+    "\\HospitalPharma.Api\\Controllers",
+    "\\HospitalPharma.Api\\Data",
+    "\\HospitalPharma.Api\\Hubs",
+    "\\HospitalPharma.Api\\Models",
+    "\\HospitalPharma.Api\\obj",
+    "\\HospitalPharma.Api\\Properties"
+  ],
+  "SelectedNode": "\\HospitalPharma.Api\\Controllers",
+  "PreviewInSolutionExplorer": false
+}

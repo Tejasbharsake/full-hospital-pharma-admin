@@ -1,4 +1,5 @@
 using HospitalPharma.Api.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -11,15 +12,32 @@ namespace HospitalPharma.Api.Data
             // 1. Ensure database schema and tables are created inside 'hospital' schema
             try
             {
-                var creator = (IDatabaseCreator)context.Database.GetService<IDatabaseCreator>();
-                if (creator is RelationalDatabaseCreator relationalCreator)
+                var script = context.Database.GenerateCreateScript();
+                
+                // Modify the script to avoid throwing exceptions if tables/indices already exist
+                script = script.Replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS");
+                script = script.Replace("CREATE INDEX", "CREATE INDEX IF NOT EXISTS");
+
+                try
                 {
-                    relationalCreator.CreateTables();
+                    context.Database.ExecuteSqlRaw(script);
+                }
+                catch (Exception ex) when (ex.Message.Contains("ChatMessageId") || ex.Message.Contains("ChatAction") || ex.Message.Contains("42703"))
+                {
+                    Console.WriteLine("[DB Setup] Schema mismatch detected in Chat tables. Recreating chat tables...");
+                    context.Database.ExecuteSqlRaw(@"
+                        DROP TABLE IF EXISTS hospital.""ChatAction"" CASCADE;
+                        DROP TABLE IF EXISTS hospital.""ChatMessages"" CASCADE;
+                    ");
+                    
+                    // Retry execution of script now that the outdated tables are dropped
+                    context.Database.ExecuteSqlRaw(script);
+                    Console.WriteLine("[DB Setup] Chat tables recreated successfully.");
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Ignore if tables are already created
+                Console.WriteLine($"[DB Setup] Info: Minor schema sync issue (can be ignored): {ex.Message}");
             }
 
             // 2. Seed Patients
